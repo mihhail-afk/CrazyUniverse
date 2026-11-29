@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Элементы решения/">
+    <File Path="README.md" />
+  </Folder>
   <Project Path="Core/Core.csproj" />
   <Project Path="WPF/WPF.csproj" />
 </Solution>

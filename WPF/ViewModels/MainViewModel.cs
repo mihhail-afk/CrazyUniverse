@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -6,21 +7,28 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Input;
 using Core.Models;
 using Core.Repositories;
+using Core.Storage;
 using WPF.Commands;
 
 namespace WPF.ViewModels
 {
     public class MainViewModel : INotifyPropertyChanged
     {
-        private readonly Repository<Penguin> _penguinRepo = new();
-        private readonly Repository<Monkey> _monkeyRepo = new();
-        private readonly Repository<SuperLion> _lionRepo = new();
-        private readonly Repository<Dragon> _dragonRepo = new();
-        private readonly Repository<Phoenix> _phoenixRepo = new();
-        private readonly Repository<Yeti> _yetiRepo = new();
+        private const string DefaultSqlWorldName = "CrazyUniverseWorld";
+
+        private readonly IWorldStorage _storage;
+
+        private Repository<Penguin> _penguinRepo = new();
+        private Repository<Monkey> _monkeyRepo = new();
+        private Repository<SuperLion> _lionRepo = new();
+        private Repository<Dragon> _dragonRepo = new();
+        private Repository<Phoenix> _phoenixRepo = new();
+        private Repository<Yeti> _yetiRepo = new();
+        private Repository<Zebra> _zebraRepo = new();
 
         private BaseAnimal? _selectedAnimal;
         private string _searchText = string.Empty;
@@ -95,27 +103,57 @@ namespace WPF.ViewModels
         public ICommand AddDragonCommand { get; }
         public ICommand AddPhoenixCommand { get; }
         public ICommand AddYetiCommand { get; }
+        public ICommand AddZebraCommand { get; }
 
         public ICommand RemoveCommand { get; }
         public ICommand CrazyActionCommand { get; }
         public ICommand StartSimulationCommand { get; }
         public ICommand CancelSimulationCommand { get; }
 
-        public MainViewModel()
-        {
-            SetupEvents(_penguinRepo);
-            SetupEvents(_monkeyRepo);
-            SetupEvents(_lionRepo);
-            SetupEvents(_dragonRepo);
-            SetupEvents(_phoenixRepo);
-            SetupEvents(_yetiRepo);
+        public ICommand SaveWorldCommand { get; }
+        public ICommand LoadWorldCommand { get; }
 
-            AddPenguinCommand = new RelayCommand(_ => _penguinRepo.Add(new Penguin("Pingu", 100)));
-            AddMonkeyCommand = new RelayCommand(_ => _monkeyRepo.Add(new Monkey("Abu", 100)));
-            AddLionCommand = new RelayCommand(_ => _lionRepo.Add(new SuperLion("Simba", 100)));
-            AddDragonCommand = new RelayCommand(_ => _dragonRepo.Add(new Dragon("Smaug")));
-            AddPhoenixCommand = new RelayCommand(_ => _phoenixRepo.Add(new Phoenix("Fawkes")));
-            AddYetiCommand = new RelayCommand(_ => _yetiRepo.Add(new Yeti("Abominable")));
+        public MainViewModel(IWorldStorage storage)
+        {
+            _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+
+            AttachAllRepositoryEvents();
+
+            AddPenguinCommand = new RelayCommand(_ =>
+            {
+                _penguinRepo.Add(new Penguin("Pingu", 100));
+                RefreshCurrentList();
+            });
+            AddMonkeyCommand = new RelayCommand(_ =>
+            {
+                _monkeyRepo.Add(new Monkey("Abu", 100));
+                RefreshCurrentList();
+            });
+            AddLionCommand = new RelayCommand(_ =>
+            {
+                _lionRepo.Add(new SuperLion("Simba", 100));
+                RefreshCurrentList();
+            });
+            AddDragonCommand = new RelayCommand(_ =>
+            {
+                _dragonRepo.Add(new Dragon("Smaug"));
+                RefreshCurrentList();
+            });
+            AddPhoenixCommand = new RelayCommand(_ =>
+            {
+                _phoenixRepo.Add(new Phoenix("Fawkes"));
+                RefreshCurrentList();
+            });
+            AddYetiCommand = new RelayCommand(_ =>
+            {
+                _yetiRepo.Add(new Yeti("Abominable"));
+                RefreshCurrentList();
+            });
+            AddZebraCommand = new RelayCommand(_ =>
+            {
+                _zebraRepo.Add(new Zebra("Marty", 100));
+                RefreshCurrentList();
+            });
 
             RemoveCommand = new RelayCommand(_ =>
             {
@@ -125,6 +163,7 @@ namespace WPF.ViewModels
                 else if (SelectedAnimal is Dragon d) _dragonRepo.Remove(d);
                 else if (SelectedAnimal is Phoenix ph) _phoenixRepo.Remove(ph);
                 else if (SelectedAnimal is Yeti y) _yetiRepo.Remove(y);
+                else if (SelectedAnimal is Zebra z) _zebraRepo.Remove(z);
 
                 RefreshCurrentList();
             }, _ => SelectedAnimal != null);
@@ -137,6 +176,7 @@ namespace WPF.ViewModels
                 else if (SelectedAnimal is Dragon d) _dragonRepo.PerformCrazyAction(d);
                 else if (SelectedAnimal is Phoenix ph) _phoenixRepo.PerformCrazyAction(ph);
                 else if (SelectedAnimal is Yeti y) _yetiRepo.PerformCrazyAction(y);
+                else if (SelectedAnimal is Zebra z) _zebraRepo.PerformCrazyAction(z);
 
                 RefreshCurrentList();
             }, _ => SelectedAnimal != null);
@@ -165,6 +205,9 @@ namespace WPF.ViewModels
                 }
             });
 
+            SaveWorldCommand = new RelayCommand(async _ => await SaveWorldAsync());
+            LoadWorldCommand = new RelayCommand(async _ => await LoadWorldAsync());
+
             _penguinRepo.Add(new Penguin("Kowalski", 90));
             _penguinRepo.Add(new Penguin("Rico", 85));
             _dragonRepo.Add(new Dragon("Smaug"));
@@ -172,6 +215,98 @@ namespace WPF.ViewModels
             _yetiRepo.Add(new Yeti("Abominable"));
 
             RefreshCurrentList();
+        }
+
+        private async Task SaveWorldAsync()
+        {
+            try
+            {
+                var dto = WorldMapper.ToDto(GetAllAnimals());
+                await _storage.SaveAsync(dto, DefaultSqlWorldName);
+                AddLog($"World '{DefaultSqlWorldName}' saved to database.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save world: {ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                AddLog($"Save error: {ex.Message}");
+            }
+        }
+
+        private async Task LoadWorldAsync()
+        {
+            try
+            {
+                var dto = await _storage.LoadAsync(DefaultSqlWorldName);
+                var restoredAnimals = WorldMapper.FromDto(dto);
+
+                ReplaceWorld(restoredAnimals);
+                AddLog($"World '{DefaultSqlWorldName}' loaded from database ({restoredAnimals.Count} animals).");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load world: {ex.Message}", "Load Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AddLog($"Load error: {ex.Message}");
+            }
+        }
+
+        private void ReplaceWorld(IEnumerable<BaseAnimal> restoredAnimals)
+        {
+            var newPenguinRepo = new Repository<Penguin>();
+            var newMonkeyRepo = new Repository<Monkey>();
+            var newLionRepo = new Repository<SuperLion>();
+            var newDragonRepo = new Repository<Dragon>();
+            var newPhoenixRepo = new Repository<Phoenix>();
+            var newYetiRepo = new Repository<Yeti>();
+            var newZebraRepo = new Repository<Zebra>();
+
+            _penguinRepo = newPenguinRepo;
+            _monkeyRepo = newMonkeyRepo;
+            _lionRepo = newLionRepo;
+            _dragonRepo = newDragonRepo;
+            _phoenixRepo = newPhoenixRepo;
+            _yetiRepo = newYetiRepo;
+            _zebraRepo = newZebraRepo;
+
+            AttachAllRepositoryEvents();
+
+            foreach (var animal in restoredAnimals)
+            {
+                switch (animal)
+                {
+                    case Penguin p: _penguinRepo.Add(p); break;
+                    case Monkey m: _monkeyRepo.Add(m); break;
+                    case SuperLion l: _lionRepo.Add(l); break;
+                    case Dragon d: _dragonRepo.Add(d); break;
+                    case Phoenix ph: _phoenixRepo.Add(ph); break;
+                    case Yeti y: _yetiRepo.Add(y); break;
+                    case Zebra z: _zebraRepo.Add(z); break;
+                }
+            }
+
+            SelectedAnimal = null;
+            RefreshCurrentList();
+        }
+
+        private IEnumerable<BaseAnimal> GetAllAnimals()
+        {
+            foreach (var item in _penguinRepo.GetAll()) yield return item;
+            foreach (var item in _monkeyRepo.GetAll()) yield return item;
+            foreach (var item in _lionRepo.GetAll()) yield return item;
+            foreach (var item in _dragonRepo.GetAll()) yield return item;
+            foreach (var item in _phoenixRepo.GetAll()) yield return item;
+            foreach (var item in _yetiRepo.GetAll()) yield return item;
+            foreach (var item in _zebraRepo.GetAll()) yield return item;
+        }
+
+        private void AttachAllRepositoryEvents()
+        {
+            SetupEvents(_penguinRepo);
+            SetupEvents(_monkeyRepo);
+            SetupEvents(_lionRepo);
+            SetupEvents(_dragonRepo);
+            SetupEvents(_phoenixRepo);
+            SetupEvents(_yetiRepo);
+            SetupEvents(_zebraRepo);
         }
 
         private async Task RunSimulationAsync()
@@ -257,12 +392,10 @@ namespace WPF.ViewModels
         private void RefreshCurrentList()
         {
             CurrentAnimals.Clear();
-            foreach (var item in _penguinRepo.GetAll()) CurrentAnimals.Add(item);
-            foreach (var item in _monkeyRepo.GetAll()) CurrentAnimals.Add(item);
-            foreach (var item in _lionRepo.GetAll()) CurrentAnimals.Add(item);
-            foreach (var item in _dragonRepo.GetAll()) CurrentAnimals.Add(item);
-            foreach (var item in _phoenixRepo.GetAll()) CurrentAnimals.Add(item);
-            foreach (var item in _yetiRepo.GetAll()) CurrentAnimals.Add(item);
+            foreach (var animal in GetAllAnimals())
+            {
+                CurrentAnimals.Add(animal);
+            }
 
             OnPropertyChanged(nameof(FilteredAnimals));
         }

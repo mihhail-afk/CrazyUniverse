@@ -1,4 +1,6 @@
-﻿namespace Core.Models
+﻿using Core.Models;
+
+namespace Core.Models
 {
     public class Yeti : BaseAnimal
     {
@@ -8,10 +10,13 @@
         {
         }
 
+        public override string MakeSound() => "Howl!";
+
         public override string CrazyAction()
         {
             IceArmor += 10;
-            return $"{Name} stomps heavily! IceArmor: {IceArmor}";
+            Energy = Math.Max(0, Energy - 10);
+            return $"{Name} summons a blizzard (armor {IceArmor})!";
         }
     }
 }

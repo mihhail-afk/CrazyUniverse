@@ -1,4 +1,6 @@
-﻿namespace Core.Models
+﻿using Core.Models;
+
+namespace Core.Models
 {
     public class Phoenix : BaseAnimal
     {
@@ -8,10 +10,13 @@
         {
         }
 
+        public override string MakeSound() => "Screech!";
+
         public override string CrazyAction()
         {
             ReincarnationCount++;
-            return $"{Name} shines brightly! Reincarnations: {ReincarnationCount}";
+            Energy = 100;
+            return $"{Name} rises from ashes (reincarnation #{ReincarnationCount})!";
         }
     }
 }

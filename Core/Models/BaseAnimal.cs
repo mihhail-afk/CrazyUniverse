@@ -5,7 +5,7 @@ namespace Core.Models
 {
     public abstract class BaseAnimal
     {
-        public Guid Id { get; } = Guid.NewGuid();
+        public Guid Id { get; protected set; } = Guid.NewGuid();
 
         private string _name = string.Empty;
         public string Name
@@ -37,23 +37,25 @@ namespace Core.Models
             Energy = energy;
         }
 
-        public virtual string MakeSound()
+        protected BaseAnimal(Guid id, string name, int energy)
         {
-            return $"{Name} makes a sound.";
+            Id = id;
+            Name = name;
+            Energy = energy;
         }
 
+        public abstract string MakeSound();
         public abstract string CrazyAction();
 
-        public string SimulateActivity(int workload, CancellationToken cancellationToken)
+        public virtual string SimulateActivity(int workload, CancellationToken token = default)
         {
-            for (int i = 1; i <= workload; i++)
+            for (int i = 0; i < Math.Max(1, workload); i++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                Thread.Sleep(300);
+                token.ThrowIfCancellationRequested();
+                Thread.Sleep(50);
             }
-            return $"{Name} successfully completed simulation ({workload} steps).";
-        }
 
-        public override string ToString() => $"{Name} (Energy: {Energy}%)";
+            return $"{Name}: {MakeSound()}";
+        }
     }
 }

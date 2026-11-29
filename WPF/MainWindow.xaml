@@ -5,11 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:WPF.ViewModels"
         mc:Ignorable="d"
-        Title="CrazyUniverse" Height="550" Width="950">
-
-    <Window.DataContext>
-        <vm:MainViewModel/>
-    </Window.DataContext>
+        Title="CrazyUniverse" Height="550" Width="1120">
 
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
@@ -60,7 +56,9 @@
                 <Button Content="Remove Selected" Command="{Binding RemoveCommand}" Width="120" Margin="0,0,10,0"/>
                 <Button Content="Crazy Action" Command="{Binding CrazyActionCommand}" Width="100" Margin="0,0,10,0"/>
                 <Button Content="Sort by Energy" Command="{Binding SortCommand}" Width="100" Margin="0,0,10,0"/>
-                <Button Content="Group by Type" Command="{Binding GroupCommand}" Width="100"/>
+                <Button Content="Group by Type" Command="{Binding GroupCommand}" Width="100" Margin="0,0,10,0"/>
+                <Button Content="Save World" Command="{Binding SaveWorldCommand}" Width="90" Margin="0,0,10,0"/>
+                <Button Content="Load World" Command="{Binding LoadWorldCommand}" Width="90"/>
             </StackPanel>
         </Grid>
 

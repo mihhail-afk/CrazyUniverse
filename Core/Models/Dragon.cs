@@ -1,4 +1,6 @@
-﻿namespace Core.Models
+﻿using Core.Models;
+
+namespace Core.Models
 {
     public class Dragon : BaseAnimal
     {
@@ -8,10 +10,12 @@
         {
         }
 
+        public override string MakeSound() => "Roar!";
+
         public override string CrazyAction()
         {
-            FirePower += 20;
-            return $"{Name} breathes fierce fire! FirePower: {FirePower}";
+            Energy = Math.Max(0, Energy - 15);
+            return $"{Name} breathes fire with power {FirePower}!";
         }
     }
 }
