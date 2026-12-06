@@ -23,6 +23,7 @@
             <Button Content="Add Dragon" Command="{Binding AddDragonCommand}" Margin="0,2"/>
             <Button Content="Add Phoenix" Command="{Binding AddPhoenixCommand}" Margin="0,2"/>
             <Button Content="Add Yeti" Command="{Binding AddYetiCommand}" Margin="0,2"/>
+            <Button Content="Add Zebra" Command="{Binding AddZebraCommand}" Margin="0,2"/>
 
             <Separator Margin="0,10"/>
 

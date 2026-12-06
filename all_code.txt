@@ -1,0 +1,1336 @@
+﻿=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Interfaces\IClimb.cs ===
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Core.Interfaces
+{
+    public interface IClimb
+    {
+        string Climb();
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Interfaces\IRepository.cs ===
+using System;
+using System.Collections.Generic;
+using Core.Models;
+
+namespace Core.Interfaces
+{
+    public interface IRepository<T> where T : BaseAnimal
+    {
+        void Add(T item);
+        void Remove(T item);
+        IEnumerable<T> GetAll();
+        T? Find(Func<T, bool> predicate);
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Interfaces\ISwimmable.cs ===
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Core.Interfaces
+{
+    public interface ISwimmable
+    {
+        string Swim();
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\BaseAnimal.cs ===
+using System;
+using System.Threading;
+
+namespace Core.Models
+{
+    public abstract class BaseAnimal
+    {
+        public Guid Id { get; protected set; } = Guid.NewGuid();
+
+        private string _name = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    throw new ArgumentException("Name cannot be empty!");
+                _name = value.Trim();
+            }
+        }
+
+        private int _energy;
+        public int Energy
+        {
+            get => _energy;
+            set
+            {
+                if (value < 0 || value > 100)
+                    throw new ArgumentOutOfRangeException("Energy must be between 0 and 100!");
+                _energy = value;
+            }
+        }
+
+        protected BaseAnimal(string name, int energy)
+        {
+            Name = name;
+            Energy = energy;
+        }
+
+        protected BaseAnimal(Guid id, string name, int energy)
+        {
+            Id = id;
+            Name = name;
+            Energy = energy;
+        }
+
+        public abstract string MakeSound();
+        public abstract string CrazyAction();
+
+        public virtual string SimulateActivity(int workload, CancellationToken token = default)
+        {
+            for (int i = 0; i < Math.Max(1, workload); i++)
+            {
+                token.ThrowIfCancellationRequested();
+                Thread.Sleep(50);
+            }
+
+            return $"{Name}: {MakeSound()}";
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\Dragon.cs ===
+using Core.Models;
+
+namespace Core.Models
+{
+    public class Dragon : BaseAnimal
+    {
+        public int FirePower { get; set; } = 100;
+
+        public Dragon(string name, int energy = 100) : base(name, energy)
+        {
+        }
+
+        public override string MakeSound() => "Roar!";
+
+        public override string CrazyAction()
+        {
+            Energy = Math.Max(0, Energy - 15);
+            return $"{Name} breathes fire with power {FirePower}!";
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\Monkey.cs ===
+using System;
+using Core.Interfaces;
+
+namespace Core.Models
+{
+    public class Monkey : BaseAnimal, IClimb
+    {
+        public Monkey(string name, int energy) : base(name, energy) { }
+
+        public override string MakeSound() => $"{Name} chattering: Ooh-ooh-aah-aah!";
+
+        public override string CrazyAction()
+        {
+            Energy = Math.Max(0, Energy - 10);
+            return $"{Name} stole tourist's glasses and climbed up a palm tree! Energy decreased to {Energy}%.";
+        }
+
+        public string Climb() => $"{Name} is climbing up the vines with lightning speed!";
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\Penguin.cs ===
+using System;
+using Core.Interfaces;
+
+namespace Core.Models
+{
+    public class Penguin : BaseAnimal, ISwimmable
+    {
+        public Penguin(string name, int energy) : base(name, energy) { }
+
+        public override string MakeSound() => $"{Name} squawks: Noink-noink!";
+
+        public override string CrazyAction()
+        {
+            Energy = Math.Max(0, Energy - 5);
+            return $"{Name} tried to fly off an iceberg, failed gracefully, and slid on its belly! Energy decreased to {Energy}%.";
+        }
+
+        public string Swim() => $"{Name} is diving deep into the icy ocean like a torpedo!";
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\Phoenix.cs ===
+using Core.Models;
+
+namespace Core.Models
+{
+    public class Phoenix : BaseAnimal
+    {
+        public int ReincarnationCount { get; set; } = 1;
+
+        public Phoenix(string name, int energy = 100) : base(name, energy)
+        {
+        }
+
+        public override string MakeSound() => "Screech!";
+
+        public override string CrazyAction()
+        {
+            ReincarnationCount++;
+            Energy = 100;
+            return $"{Name} rises from ashes (reincarnation #{ReincarnationCount})!";
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\SuperLion.cs ===
+using System;
+using Core.Interfaces;
+
+namespace Core.Models
+{
+    public class SuperLion : BaseAnimal, ISwimmable, IClimb
+    {
+        public SuperLion(string name, int energy) : base(name, energy) { }
+
+        public override string MakeSound() => $"{Name} roars proudly: ROOOAR!";
+
+        public override string CrazyAction()
+        {
+            Energy = Math.Max(0, Energy - 20);
+            return $"{Name} jumped through a ring of fire while juggling coconuts! Energy decreased to {Energy}%.";
+        }
+
+        public string Swim() => $"{Name} swims across the river like an absolute king of beasts!";
+        public string Climb() => $"{Name} scales a steep mountain cliff effortlessly!";
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\Yeti.cs ===
+using Core.Models;
+
+namespace Core.Models
+{
+    public class Yeti : BaseAnimal
+    {
+        public int IceArmor { get; set; } = 50;
+
+        public Yeti(string name, int energy = 100) : base(name, energy)
+        {
+        }
+
+        public override string MakeSound() => "Howl!";
+
+        public override string CrazyAction()
+        {
+            IceArmor += 10;
+            Energy = Math.Max(0, Energy - 10);
+            return $"{Name} summons a blizzard (armor {IceArmor})!";
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Models\Zebra.cs ===
+using System;
+using Core.Interfaces;
+
+namespace Core.Models
+{
+    public class Zebra : BaseAnimal, IClimb
+    {
+        public Zebra(string name, int energy)
+            : base(name, energy)
+        {
+        }
+
+        public override string MakeSound()
+        {
+            return $"{Name} neighs loudly!";
+        }
+
+        public string Climb()
+        {
+            return $"{Name} climbed onto a rock.";
+        }
+
+        public override string CrazyAction()
+        {
+            Energy = Math.Min(100, Energy + 15);
+
+            return $"{Name} painted its stripes rainbow-colored and started dancing! Energy increased to {Energy}%.";
+        }
+    }
+}
+
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Repositories\Repository.cs ===
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Core.Interfaces;
+using Core.Models;
+
+namespace Core.Repositories
+{
+    public class Repository<T> : IRepository<T> where T : BaseAnimal
+    {
+        private readonly List<T> _items = new();
+
+        public event Action<T, T>? OnItemAdded;
+        public event Action<T, T>? OnItemRemoved;
+        public event Action<T, T>? OnCrazyActionTriggered;
+
+        public void Add(T item)
+        {
+            var existingItems = _items.ToList();
+            _items.Add(item);
+
+            foreach (var neighbor in existingItems)
+            {
+                OnItemAdded?.Invoke(item, neighbor);
+            }
+        }
+
+        public void Remove(T item)
+        {
+            if (_items.Remove(item))
+            {
+                var remainingItems = _items.ToList();
+                foreach (var neighbor in remainingItems)
+                {
+                    OnItemRemoved?.Invoke(item, neighbor);
+                }
+            }
+        }
+
+        public IEnumerable<T> GetAll() => new List<T>(_items);
+
+        public T? Find(Func<T, bool> predicate) => _items.FirstOrDefault(predicate);
+
+        public void PerformCrazyAction(T item)
+        {
+            if (!_items.Contains(item)) return;
+
+            item.CrazyAction();
+
+            var neighbors = _items.Where(x => x != item).ToList();
+            foreach (var neighbor in neighbors)
+            {
+                OnCrazyActionTriggered?.Invoke(item, neighbor);
+            }
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Storage\IWorldStorage.cs ===
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Core.Storage
+{
+    public interface IWorldStorage
+    {
+        Task SaveAsync(WorldDto world, string path, CancellationToken token = default);
+        Task<WorldDto> LoadAsync(string path, CancellationToken token = default);
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Storage\JsonWorldStorage.cs ===
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Core.Storage
+{
+    public class JsonWorldStorage : IWorldStorage
+    {
+        private static readonly JsonSerializerOptions Options = new()
+        {
+            WriteIndented = true
+        };
+
+        public async Task SaveAsync(WorldDto world, string path, CancellationToken token = default)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Path is required.", nameof(path));
+
+            await using var stream = File.Create(path);
+            await JsonSerializer.SerializeAsync(stream, world, Options, token);
+        }
+
+        public async Task<WorldDto> LoadAsync(string path, CancellationToken token = default)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new InvalidOperationException("File path is empty.");
+            if (!File.Exists(path))
+                throw new FileNotFoundException("Save file was not found.", path);
+
+            try
+            {
+                await using var stream = File.OpenRead(path);
+                var dto = await JsonSerializer.DeserializeAsync<WorldDto>(stream, Options, token);
+
+                if (dto == null || dto.Animals == null)
+                    throw new InvalidDataException("JSON file does not contain valid world data.");
+
+                return dto;
+            }
+            catch (InvalidDataException)
+            {
+                throw;
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidDataException($"Invalid or incompatible JSON save file: {ex.Message}", ex);
+            }
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Storage\SqlWorldStorage.cs ===
+using System;
+using System.Data;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Data.SqlClient;
+
+namespace Core.Storage
+{
+    public sealed class SqlWorldStorage : IWorldStorage
+    {
+        private const string DefaultConnectionString =
+            "Server=(localdb)\\MSSQLLocalDB;Database=CrazyUniverseDb;Integrated Security=True;TrustServerCertificate=True;";
+
+        private readonly string _connectionString;
+
+        public SqlWorldStorage(string? connectionString = null)
+        {
+            _connectionString = string.IsNullOrWhiteSpace(connectionString)
+                ? DefaultConnectionString
+                : connectionString;
+        }
+
+        public async Task SaveAsync(WorldDto world, string path, CancellationToken token = default)
+        {
+            if (world is null)
+                throw new ArgumentNullException(nameof(world));
+
+            string worldName = string.IsNullOrWhiteSpace(path) ? "DefaultWorld" : path;
+
+            await using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync(token);
+
+            await using SqlTransaction transaction =
+                (SqlTransaction)await connection.BeginTransactionAsync(token);
+
+            try
+            {
+                int worldId = await UpsertWorldAsync(connection, transaction, worldName, token);
+                await DeleteWorldAnimalsAsync(connection, transaction, worldId, token);
+
+                foreach (AnimalDto animal in world.Animals)
+                {
+                    token.ThrowIfCancellationRequested();
+                    await InsertAnimalAsync(connection, transaction, worldId, animal, token);
+                }
+
+                await transaction.CommitAsync(token);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(token);
+                throw;
+            }
+        }
+
+        public async Task<WorldDto> LoadAsync(string path, CancellationToken token = default)
+        {
+            string worldName = string.IsNullOrWhiteSpace(path) ? "DefaultWorld" : path;
+
+            await using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync(token);
+
+            const string findWorldSql = @"
+SELECT TOP (1) Id
+FROM dbo.Worlds
+WHERE Name = @Name
+ORDER BY UpdatedAt DESC, Id DESC;";
+
+            int? worldId = null;
+
+            await using (var worldCmd = new SqlCommand(findWorldSql, connection))
+            {
+                worldCmd.Parameters.Add("@Name", SqlDbType.NVarChar, 150).Value = worldName;
+                object? result = await worldCmd.ExecuteScalarAsync(token);
+                if (result != null && result != DBNull.Value)
+                {
+                    worldId = Convert.ToInt32(result);
+                }
+            }
+
+            var dto = new WorldDto();
+
+            if (!worldId.HasValue)
+                return dto;
+
+            const string animalsSql = @"
+SELECT
+    AnimalGuid,
+    Name,
+    AnimalType,
+    Energy,
+    GroupName,
+    FirePower,
+    ReincarnationCount,
+    IceArmor
+FROM dbo.Animals
+WHERE WorldId = @WorldId
+ORDER BY Id ASC;";
+
+            await using var animalsCmd = new SqlCommand(animalsSql, connection);
+            animalsCmd.Parameters.Add("@WorldId", SqlDbType.Int).Value = worldId.Value;
+
+            await using var reader = await animalsCmd.ExecuteReaderAsync(token);
+            while (await reader.ReadAsync(token))
+            {
+                token.ThrowIfCancellationRequested();
+
+                Guid id = reader.IsDBNull(0) ? Guid.NewGuid() : reader.GetGuid(0);
+                string name = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                string type = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
+                int energy = reader.IsDBNull(3) ? 0 : reader.GetInt32(3);
+                string groupName = reader.IsDBNull(4) ? string.Empty : reader.GetString(4);
+                int? firePower = reader.IsDBNull(5) ? null : reader.GetInt32(5);
+                int? reincarnationCount = reader.IsDBNull(6) ? null : reader.GetInt32(6);
+                int? iceArmor = reader.IsDBNull(7) ? null : reader.GetInt32(7);
+
+                dto.Animals.Add(new AnimalDto
+                {
+                    Id = id,
+                    Name = name,
+                    Type = type,
+                    Energy = energy,
+                    GroupName = groupName,
+                    FirePower = firePower,
+                    ReincarnationCount = reincarnationCount,
+                    IceArmor = iceArmor
+                });
+            }
+
+            return dto;
+        }
+
+        private static async Task<int> UpsertWorldAsync(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            string worldName,
+            CancellationToken token)
+        {
+            const string sql = @"
+IF EXISTS (SELECT 1 FROM dbo.Worlds WHERE Name = @Name)
+BEGIN
+    UPDATE dbo.Worlds
+    SET UpdatedAt = SYSUTCDATETIME()
+    WHERE Name = @Name;
+
+    SELECT Id FROM dbo.Worlds WHERE Name = @Name;
+END
+ELSE
+BEGIN
+    INSERT INTO dbo.Worlds (Name, UpdatedAt)
+    OUTPUT INSERTED.Id
+    VALUES (@Name, SYSUTCDATETIME());
+END";
+
+            await using var cmd = new SqlCommand(sql, connection, transaction);
+            cmd.Parameters.Add("@Name", SqlDbType.NVarChar, 150).Value = worldName;
+
+            object? result = await cmd.ExecuteScalarAsync(token);
+            return Convert.ToInt32(result);
+        }
+
+        private static async Task DeleteWorldAnimalsAsync(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int worldId,
+            CancellationToken token)
+        {
+            const string sql = "DELETE FROM dbo.Animals WHERE WorldId = @WorldId;";
+            await using var cmd = new SqlCommand(sql, connection, transaction);
+            cmd.Parameters.Add("@WorldId", SqlDbType.Int).Value = worldId;
+            await cmd.ExecuteNonQueryAsync(token);
+        }
+
+        private static async Task InsertAnimalAsync(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int worldId,
+            AnimalDto animal,
+            CancellationToken token)
+        {
+            const string sql = @"
+INSERT INTO dbo.Animals
+(
+    WorldId,
+    AnimalGuid,
+    Name,
+    AnimalType,
+    Energy,
+    GroupName,
+    FirePower,
+    ReincarnationCount,
+    IceArmor,
+    CreatedAt
+)
+VALUES
+(
+    @WorldId,
+    @AnimalGuid,
+    @Name,
+    @AnimalType,
+    @Energy,
+    @GroupName,
+    @FirePower,
+    @ReincarnationCount,
+    @IceArmor,
+    SYSUTCDATETIME()
+);";
+
+            Guid animalGuid = animal.Id == Guid.Empty ? Guid.NewGuid() : animal.Id;
+            string type = string.IsNullOrWhiteSpace(animal.Type) ? "Animal" : animal.Type;
+            string name = string.IsNullOrWhiteSpace(animal.Name) ? type : animal.Name;
+            string groupName = animal.GroupName ?? string.Empty;
+
+            await using var cmd = new SqlCommand(sql, connection, transaction);
+            cmd.Parameters.Add("@WorldId", SqlDbType.Int).Value = worldId;
+            cmd.Parameters.Add("@AnimalGuid", SqlDbType.UniqueIdentifier).Value = animalGuid;
+            cmd.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = name;
+            cmd.Parameters.Add("@AnimalType", SqlDbType.NVarChar, 100).Value = type;
+            cmd.Parameters.Add("@Energy", SqlDbType.Int).Value = animal.Energy;
+            cmd.Parameters.Add("@GroupName", SqlDbType.NVarChar, 100).Value = groupName;
+            cmd.Parameters.Add("@FirePower", SqlDbType.Int).Value =
+                animal.FirePower.HasValue ? animal.FirePower.Value : DBNull.Value;
+            cmd.Parameters.Add("@ReincarnationCount", SqlDbType.Int).Value =
+                animal.ReincarnationCount.HasValue ? animal.ReincarnationCount.Value : DBNull.Value;
+            cmd.Parameters.Add("@IceArmor", SqlDbType.Int).Value =
+                animal.IceArmor.HasValue ? animal.IceArmor.Value : DBNull.Value;
+
+            await cmd.ExecuteNonQueryAsync(token);
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Storage\WorldMapper.cs ===
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Core.Models;
+
+namespace Core.Storage
+{
+    public static class WorldMapper
+    {
+        public static WorldDto ToDto(IEnumerable<BaseAnimal> animals)
+        {
+            if (animals == null) throw new ArgumentNullException(nameof(animals));
+
+            var dto = new WorldDto();
+
+            foreach (var animal in animals)
+            {
+                var item = new AnimalDto
+                {
+                    Id = animal.Id,
+                    Type = animal.GetType().Name,
+                    Name = animal.Name,
+                    Energy = animal.Energy,
+                    GroupName = animal.GetType().Name,
+                    FirePower = animal is Dragon d ? d.FirePower : null,
+                    ReincarnationCount = animal is Phoenix ph ? ph.ReincarnationCount : null,
+                    IceArmor = animal is Yeti y ? y.IceArmor : null
+                };
+
+                dto.Animals.Add(item);
+            }
+
+            return dto;
+        }
+
+        public static List<BaseAnimal> FromDto(WorldDto dto)
+        {
+            if (dto == null || dto.Animals == null)
+                throw new InvalidDataException("World data is missing.");
+
+            var result = new List<BaseAnimal>();
+
+            foreach (var item in dto.Animals)
+            {
+                if (item.Id == Guid.Empty)
+                    throw new InvalidDataException("Animal ID cannot be empty.");
+
+                BaseAnimal animal = item.Type switch
+                {
+                    nameof(Penguin) => new Penguin(item.Name, item.Energy),
+                    nameof(Monkey) => new Monkey(item.Name, item.Energy),
+                    nameof(SuperLion) => new SuperLion(item.Name, item.Energy),
+                    nameof(Dragon) => new Dragon(item.Name, item.Energy) { FirePower = item.FirePower ?? 100 },
+                    nameof(Phoenix) => new Phoenix(item.Name, item.Energy) { ReincarnationCount = item.ReincarnationCount ?? 1 },
+                    nameof(Yeti) => new Yeti(item.Name, item.Energy) { IceArmor = item.IceArmor ?? 50 },
+                    nameof(Zebra) => new Zebra(item.Name, item.Energy),
+                    _ => throw new InvalidDataException($"Unknown animal type: '{item.Type}'.")
+                };
+
+                SetAnimalId(animal, item.Id);
+                result.Add(animal);
+            }
+
+            return result;
+        }
+
+        private static void SetAnimalId(BaseAnimal animal, Guid id)
+        {
+            var prop = typeof(BaseAnimal).GetProperty(nameof(BaseAnimal.Id));
+            prop?.SetValue(animal, id);
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Storage\WorldStorageModels.cs ===
+using System;
+using System.Collections.Generic;
+
+namespace Core.Storage
+{
+    public class AnimalDto
+    {
+        public Guid Id { get; set; }
+        public string Type { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public int Energy { get; set; }
+        public string GroupName { get; set; } = string.Empty;
+
+        public int? FirePower { get; set; }
+        public int? ReincarnationCount { get; set; }
+        public int? IceArmor { get; set; }
+    }
+
+    public class WorldDto
+    {
+        public List<AnimalDto> Animals { get; set; } = new();
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Storage\XmlWorldStorage.cs ===
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Xml.Serialization;
+
+namespace Core.Storage
+{
+    public class XmlWorldStorage : IWorldStorage
+    {
+        private static readonly XmlSerializer Serializer = new(typeof(WorldDto));
+
+        public Task SaveAsync(WorldDto world, string path, CancellationToken token = default)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Path is required.", nameof(path));
+
+            token.ThrowIfCancellationRequested();
+
+            using var stream = File.Create(path);
+            Serializer.Serialize(stream, world);
+            return Task.CompletedTask;
+        }
+
+        public Task<WorldDto> LoadAsync(string path, CancellationToken token = default)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new InvalidOperationException("File path is empty.");
+            if (!File.Exists(path))
+                throw new FileNotFoundException("Save file was not found.", path);
+
+            token.ThrowIfCancellationRequested();
+
+            try
+            {
+                using var stream = File.OpenRead(path);
+                if (Serializer.Deserialize(stream) is not WorldDto dto || dto.Animals == null)
+                    throw new InvalidDataException("XML file does not contain valid world data.");
+
+                return Task.FromResult(dto);
+            }
+            catch (InvalidDataException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidDataException($"Invalid or incompatible XML save file: {ex.Message}", ex);
+            }
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\Core\Core.csproj ===
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+  </ItemGroup>
+
+</Project>
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\WPF\Commands\RelayCommand.cs ===
+using System;
+using System.Windows.Input;
+
+namespace WPF.Commands
+{
+    public class RelayCommand : ICommand
+    {
+        private readonly Action<object?> _execute;
+        private readonly Func<object?, bool>? _canExecute;
+
+        public RelayCommand(Action<object?> execute, Func<object?, bool>? canExecute = null)
+        {
+            _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+            _canExecute = canExecute;
+        }
+
+        public event EventHandler? CanExecuteChanged
+        {
+            add => CommandManager.RequerySuggested += value;
+            remove => CommandManager.RequerySuggested -= value;
+        }
+
+        public bool CanExecute(object? parameter) => _canExecute == null || _canExecute(parameter);
+
+        public void Execute(object? parameter) => _execute(parameter);
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\WPF\ViewModels\MainViewModel.cs ===
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using Core.Models;
+using Core.Repositories;
+using Core.Storage;
+using WPF.Commands;
+
+namespace WPF.ViewModels
+{
+    public class MainViewModel : INotifyPropertyChanged
+    {
+        private const string DefaultSqlWorldName = "CrazyUniverseWorld";
+
+        private readonly IWorldStorage _storage;
+
+        private Repository<Penguin> _penguinRepo = new();
+        private Repository<Monkey> _monkeyRepo = new();
+        private Repository<SuperLion> _lionRepo = new();
+        private Repository<Dragon> _dragonRepo = new();
+        private Repository<Phoenix> _phoenixRepo = new();
+        private Repository<Yeti> _yetiRepo = new();
+        private Repository<Zebra> _zebraRepo = new();
+
+        private BaseAnimal? _selectedAnimal;
+        private string _searchText = string.Empty;
+        private int _workload = 5;
+        private bool _isParallel;
+        private CancellationTokenSource? _cts;
+
+        public ObservableCollection<BaseAnimal> CurrentAnimals { get; } = new();
+        public ObservableCollection<string> LogEntries { get; } = new();
+        public ObservableCollection<string> ReportEntries { get; } = new();
+
+        public BaseAnimal? SelectedAnimal
+        {
+            get => _selectedAnimal;
+            set
+            {
+                _selectedAnimal = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                _searchText = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FilteredAnimals));
+            }
+        }
+
+        public int Workload
+        {
+            get => _workload;
+            set
+            {
+                _workload = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool IsParallel
+        {
+            get => _isParallel;
+            set
+            {
+                _isParallel = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public ObservableCollection<BaseAnimal> FilteredAnimals
+        {
+            get
+            {
+                var filtered = CurrentAnimals.AsEnumerable();
+                if (!string.IsNullOrWhiteSpace(SearchText))
+                {
+                    filtered = filtered.Where(a => a.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+                }
+                return new ObservableCollection<BaseAnimal>(filtered);
+            }
+        }
+
+        public ICommand SortCommand { get; }
+        public ICommand GroupCommand { get; }
+
+        public ICommand AddPenguinCommand { get; }
+        public ICommand AddMonkeyCommand { get; }
+        public ICommand AddLionCommand { get; }
+        public ICommand AddDragonCommand { get; }
+        public ICommand AddPhoenixCommand { get; }
+        public ICommand AddYetiCommand { get; }
+        public ICommand AddZebraCommand { get; }
+
+        public ICommand RemoveCommand { get; }
+        public ICommand CrazyActionCommand { get; }
+        public ICommand StartSimulationCommand { get; }
+        public ICommand CancelSimulationCommand { get; }
+
+        public ICommand SaveWorldCommand { get; }
+        public ICommand LoadWorldCommand { get; }
+
+        public MainViewModel(IWorldStorage storage)
+        {
+            _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+
+            AttachAllRepositoryEvents();
+
+            AddPenguinCommand = new RelayCommand(_ =>
+            {
+                _penguinRepo.Add(new Penguin("Pingu", 100));
+                RefreshCurrentList();
+            });
+            AddMonkeyCommand = new RelayCommand(_ =>
+            {
+                _monkeyRepo.Add(new Monkey("Abu", 100));
+                RefreshCurrentList();
+            });
+            AddLionCommand = new RelayCommand(_ =>
+            {
+                _lionRepo.Add(new SuperLion("Simba", 100));
+                RefreshCurrentList();
+            });
+            AddDragonCommand = new RelayCommand(_ =>
+            {
+                _dragonRepo.Add(new Dragon("Smaug"));
+                RefreshCurrentList();
+            });
+            AddPhoenixCommand = new RelayCommand(_ =>
+            {
+                _phoenixRepo.Add(new Phoenix("Fawkes"));
+                RefreshCurrentList();
+            });
+            AddYetiCommand = new RelayCommand(_ =>
+            {
+                _yetiRepo.Add(new Yeti("Abominable"));
+                RefreshCurrentList();
+            });
+            AddZebraCommand = new RelayCommand(_ =>
+            {
+                _zebraRepo.Add(new Zebra("Marty", 100));
+                RefreshCurrentList();
+            });
+
+            RemoveCommand = new RelayCommand(_ =>
+            {
+                if (SelectedAnimal is Penguin p) _penguinRepo.Remove(p);
+                else if (SelectedAnimal is Monkey m) _monkeyRepo.Remove(m);
+                else if (SelectedAnimal is SuperLion l) _lionRepo.Remove(l);
+                else if (SelectedAnimal is Dragon d) _dragonRepo.Remove(d);
+                else if (SelectedAnimal is Phoenix ph) _phoenixRepo.Remove(ph);
+                else if (SelectedAnimal is Yeti y) _yetiRepo.Remove(y);
+                else if (SelectedAnimal is Zebra z) _zebraRepo.Remove(z);
+
+                RefreshCurrentList();
+            }, _ => SelectedAnimal != null);
+
+            CrazyActionCommand = new RelayCommand(_ =>
+            {
+                if (SelectedAnimal is Penguin p) _penguinRepo.PerformCrazyAction(p);
+                else if (SelectedAnimal is Monkey m) _monkeyRepo.PerformCrazyAction(m);
+                else if (SelectedAnimal is SuperLion l) _lionRepo.PerformCrazyAction(l);
+                else if (SelectedAnimal is Dragon d) _dragonRepo.PerformCrazyAction(d);
+                else if (SelectedAnimal is Phoenix ph) _phoenixRepo.PerformCrazyAction(ph);
+                else if (SelectedAnimal is Yeti y) _yetiRepo.PerformCrazyAction(y);
+                else if (SelectedAnimal is Zebra z) _zebraRepo.PerformCrazyAction(z);
+
+                RefreshCurrentList();
+            }, _ => SelectedAnimal != null);
+
+            StartSimulationCommand = new RelayCommand(async _ => await RunSimulationAsync());
+            CancelSimulationCommand = new RelayCommand(_ => _cts?.Cancel());
+
+            SortCommand = new RelayCommand(_ =>
+            {
+                var sorted = FilteredAnimals.OrderByDescending(a => a.Energy).ToList();
+                CurrentAnimals.Clear();
+                foreach (var item in sorted)
+                {
+                    CurrentAnimals.Add(item);
+                }
+                OnPropertyChanged(nameof(FilteredAnimals));
+            });
+
+            GroupCommand = new RelayCommand(_ =>
+            {
+                var groups = CurrentAnimals.GroupBy(a => a.GetType().Name);
+                AddLog("--- Grouping by types ---");
+                foreach (var group in groups)
+                {
+                    AddLog($"Type: {group.Key}, Count: {group.Count()}");
+                }
+            });
+
+            SaveWorldCommand = new RelayCommand(async _ => await SaveWorldAsync());
+            LoadWorldCommand = new RelayCommand(async _ => await LoadWorldAsync());
+
+            _penguinRepo.Add(new Penguin("Kowalski", 90));
+            _penguinRepo.Add(new Penguin("Rico", 85));
+            _dragonRepo.Add(new Dragon("Smaug"));
+            _phoenixRepo.Add(new Phoenix("Fawkes"));
+            _yetiRepo.Add(new Yeti("Abominable"));
+
+            RefreshCurrentList();
+        }
+
+        private async Task SaveWorldAsync()
+        {
+            try
+            {
+                var dto = WorldMapper.ToDto(GetAllAnimals());
+                await _storage.SaveAsync(dto, DefaultSqlWorldName);
+                AddLog($"World '{DefaultSqlWorldName}' saved to database.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save world: {ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                AddLog($"Save error: {ex.Message}");
+            }
+        }
+
+        private async Task LoadWorldAsync()
+        {
+            try
+            {
+                var dto = await _storage.LoadAsync(DefaultSqlWorldName);
+                var restoredAnimals = WorldMapper.FromDto(dto);
+
+                ReplaceWorld(restoredAnimals);
+                AddLog($"World '{DefaultSqlWorldName}' loaded from database ({restoredAnimals.Count} animals).");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load world: {ex.Message}", "Load Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AddLog($"Load error: {ex.Message}");
+            }
+        }
+
+        private void ReplaceWorld(IEnumerable<BaseAnimal> restoredAnimals)
+        {
+            var newPenguinRepo = new Repository<Penguin>();
+            var newMonkeyRepo = new Repository<Monkey>();
+            var newLionRepo = new Repository<SuperLion>();
+            var newDragonRepo = new Repository<Dragon>();
+            var newPhoenixRepo = new Repository<Phoenix>();
+            var newYetiRepo = new Repository<Yeti>();
+            var newZebraRepo = new Repository<Zebra>();
+
+            _penguinRepo = newPenguinRepo;
+            _monkeyRepo = newMonkeyRepo;
+            _lionRepo = newLionRepo;
+            _dragonRepo = newDragonRepo;
+            _phoenixRepo = newPhoenixRepo;
+            _yetiRepo = newYetiRepo;
+            _zebraRepo = newZebraRepo;
+
+            AttachAllRepositoryEvents();
+
+            foreach (var animal in restoredAnimals)
+            {
+                switch (animal)
+                {
+                    case Penguin p: _penguinRepo.Add(p); break;
+                    case Monkey m: _monkeyRepo.Add(m); break;
+                    case SuperLion l: _lionRepo.Add(l); break;
+                    case Dragon d: _dragonRepo.Add(d); break;
+                    case Phoenix ph: _phoenixRepo.Add(ph); break;
+                    case Yeti y: _yetiRepo.Add(y); break;
+                    case Zebra z: _zebraRepo.Add(z); break;
+                }
+            }
+
+            SelectedAnimal = null;
+            RefreshCurrentList();
+        }
+
+        private IEnumerable<BaseAnimal> GetAllAnimals()
+        {
+            foreach (var item in _penguinRepo.GetAll()) yield return item;
+            foreach (var item in _monkeyRepo.GetAll()) yield return item;
+            foreach (var item in _lionRepo.GetAll()) yield return item;
+            foreach (var item in _dragonRepo.GetAll()) yield return item;
+            foreach (var item in _phoenixRepo.GetAll()) yield return item;
+            foreach (var item in _yetiRepo.GetAll()) yield return item;
+            foreach (var item in _zebraRepo.GetAll()) yield return item;
+        }
+
+        private void AttachAllRepositoryEvents()
+        {
+            SetupEvents(_penguinRepo);
+            SetupEvents(_monkeyRepo);
+            SetupEvents(_lionRepo);
+            SetupEvents(_dragonRepo);
+            SetupEvents(_phoenixRepo);
+            SetupEvents(_yetiRepo);
+            SetupEvents(_zebraRepo);
+        }
+
+        private async Task RunSimulationAsync()
+        {
+            _cts = new CancellationTokenSource();
+            ReportEntries.Clear();
+            var stopwatch = Stopwatch.StartNew();
+
+            var selectedList = CurrentAnimals.Take(3).ToList();
+            if (!selectedList.Any()) return;
+
+            try
+            {
+                if (IsParallel)
+                {
+                    var tasks = selectedList.Select(animal => Task.Run(() =>
+                    {
+                        try
+                        {
+                            return animal.SimulateActivity(Workload, _cts.Token);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            return $"{animal.Name}: Cancelled.";
+                        }
+                        catch (Exception ex)
+                        {
+                            return $"{animal.Name}: Error - {ex.Message}";
+                        }
+                    }, _cts.Token));
+
+                    var results = await Task.WhenAll(tasks);
+                    foreach (var res in results) ReportEntries.Add(res);
+                }
+                else
+                {
+                    foreach (var animal in selectedList)
+                    {
+                        try
+                        {
+                            var res = animal.SimulateActivity(Workload, _cts.Token);
+                            ReportEntries.Add(res);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            ReportEntries.Add($"{animal.Name}: Cancelled.");
+                            break;
+                        }
+                        catch (Exception ex)
+                        {
+                            ReportEntries.Add($"{animal.Name}: Error - {ex.Message}");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                stopwatch.Stop();
+                ReportEntries.Add($"Total execution time: {stopwatch.ElapsedMilliseconds} ms");
+            }
+        }
+
+        private void SetupEvents<T>(Repository<T> repo) where T : BaseAnimal
+        {
+            repo.OnItemAdded += (newItem, neighbor) =>
+            {
+                AddLog($"{neighbor.Name} welcomes newcomer {newItem.Name}!");
+            };
+
+            repo.OnItemRemoved += (removedItem, neighbor) =>
+            {
+                AddLog($"{neighbor.Name} says goodbye to departed {removedItem.Name}.");
+            };
+
+            repo.OnCrazyActionTriggered += (source, neighbor) =>
+            {
+                neighbor.Energy -= 10;
+                AddLog($"{neighbor.Name} reacted to CrazyAction from {source.Name}! Energy became {neighbor.Energy}.");
+                RefreshCurrentList();
+            };
+        }
+
+        private void RefreshCurrentList()
+        {
+            CurrentAnimals.Clear();
+            foreach (var animal in GetAllAnimals())
+            {
+                CurrentAnimals.Add(animal);
+            }
+
+            OnPropertyChanged(nameof(FilteredAnimals));
+        }
+
+        private void AddLog(string message)
+        {
+            LogEntries.Insert(0, $"[{DateTime.Now:HH:mm:ss}] {message}");
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\WPF\App.xaml.cs ===
+using System;
+using System.Windows;
+using Core.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using WPF.ViewModels;
+
+namespace WPF
+{
+    public partial class App : Application
+    {
+        public static IServiceProvider? Services { get; private set; }
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            var services = new ServiceCollection();
+
+            services.AddSingleton<IWorldStorage>(_ =>
+                new SqlWorldStorage(
+                    "Server=(localdb)\\MSSQLLocalDB;Database=CrazyUniverseDb;Integrated Security=True;TrustServerCertificate=True;"));
+            services.AddTransient<MainViewModel>();
+            services.AddTransient<MainWindow>();
+
+            Services = services.BuildServiceProvider();
+
+            var mainWindow = Services.GetRequiredService<MainWindow>();
+            mainWindow.DataContext = Services.GetRequiredService<MainViewModel>();
+            mainWindow.Show();
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\WPF\AssemblyInfo.cs ===
+using System.Windows;
+
+[assembly: ThemeInfo(
+    ResourceDictionaryLocation.None,            //where theme specific resource dictionaries are located
+                                                //(used if a resource is not found in the page,
+                                                // or application resource dictionaries)
+    ResourceDictionaryLocation.SourceAssembly   //where the generic resource dictionary is located
+                                                //(used if a resource is not found in the page,
+                                                // app, or any theme specific resource dictionaries)
+)]
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\WPF\MainWindow.xaml.cs ===
+using System.Windows;
+
+namespace WPF
+{
+    public partial class MainWindow : Window
+    {
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+    }
+}
+
+=== C:\Users\mihha\source\repos\CrazyUniverse\WPF\WPF.csproj ===
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Core.csproj" />
+  </ItemGroup>
+
+</Project>
+

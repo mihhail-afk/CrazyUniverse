@@ -34,6 +34,7 @@ namespace WPF.ViewModels
         private string _searchText = string.Empty;
         private int _workload = 5;
         private bool _isParallel;
+        private bool _isLoadingWorld;
         private CancellationTokenSource? _cts;
 
         public ObservableCollection<BaseAnimal> CurrentAnimals { get; } = new();
@@ -251,40 +252,40 @@ namespace WPF.ViewModels
 
         private void ReplaceWorld(IEnumerable<BaseAnimal> restoredAnimals)
         {
-            var newPenguinRepo = new Repository<Penguin>();
-            var newMonkeyRepo = new Repository<Monkey>();
-            var newLionRepo = new Repository<SuperLion>();
-            var newDragonRepo = new Repository<Dragon>();
-            var newPhoenixRepo = new Repository<Phoenix>();
-            var newYetiRepo = new Repository<Yeti>();
-            var newZebraRepo = new Repository<Zebra>();
-
-            _penguinRepo = newPenguinRepo;
-            _monkeyRepo = newMonkeyRepo;
-            _lionRepo = newLionRepo;
-            _dragonRepo = newDragonRepo;
-            _phoenixRepo = newPhoenixRepo;
-            _yetiRepo = newYetiRepo;
-            _zebraRepo = newZebraRepo;
-
-            AttachAllRepositoryEvents();
-
-            foreach (var animal in restoredAnimals)
+            _isLoadingWorld = true;
+            try
             {
-                switch (animal)
-                {
-                    case Penguin p: _penguinRepo.Add(p); break;
-                    case Monkey m: _monkeyRepo.Add(m); break;
-                    case SuperLion l: _lionRepo.Add(l); break;
-                    case Dragon d: _dragonRepo.Add(d); break;
-                    case Phoenix ph: _phoenixRepo.Add(ph); break;
-                    case Yeti y: _yetiRepo.Add(y); break;
-                    case Zebra z: _zebraRepo.Add(z); break;
-                }
-            }
+                _penguinRepo = new Repository<Penguin>();
+                _monkeyRepo = new Repository<Monkey>();
+                _lionRepo = new Repository<SuperLion>();
+                _dragonRepo = new Repository<Dragon>();
+                _phoenixRepo = new Repository<Phoenix>();
+                _yetiRepo = new Repository<Yeti>();
+                _zebraRepo = new Repository<Zebra>();
 
-            SelectedAnimal = null;
-            RefreshCurrentList();
+                AttachAllRepositoryEvents();
+
+                foreach (var animal in restoredAnimals)
+                {
+                    switch (animal)
+                    {
+                        case Penguin p: _penguinRepo.Add(p); break;
+                        case Monkey m: _monkeyRepo.Add(m); break;
+                        case SuperLion l: _lionRepo.Add(l); break;
+                        case Dragon d: _dragonRepo.Add(d); break;
+                        case Phoenix ph: _phoenixRepo.Add(ph); break;
+                        case Yeti y: _yetiRepo.Add(y); break;
+                        case Zebra z: _zebraRepo.Add(z); break;
+                    }
+                }
+
+                SelectedAnimal = null;
+                RefreshCurrentList();
+            }
+            finally
+            {
+                _isLoadingWorld = false;
+            }
         }
 
         private IEnumerable<BaseAnimal> GetAllAnimals()
@@ -373,19 +374,20 @@ namespace WPF.ViewModels
         {
             repo.OnItemAdded += (newItem, neighbor) =>
             {
+                if (_isLoadingWorld) return;
                 AddLog($"{neighbor.Name} welcomes newcomer {newItem.Name}!");
             };
 
             repo.OnItemRemoved += (removedItem, neighbor) =>
             {
+                if (_isLoadingWorld) return;
                 AddLog($"{neighbor.Name} says goodbye to departed {removedItem.Name}.");
             };
 
             repo.OnCrazyActionTriggered += (source, neighbor) =>
             {
-                neighbor.Energy -= 10;
+                neighbor.Energy = Math.Max(0, neighbor.Energy - 10);
                 AddLog($"{neighbor.Name} reacted to CrazyAction from {source.Name}! Energy became {neighbor.Energy}.");
-                RefreshCurrentList();
             };
         }
 
